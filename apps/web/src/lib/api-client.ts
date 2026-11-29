@@ -1,5 +1,11 @@
-const API_BASE_URL =
-    process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, '') || 'http://localhost:3333';
+function getApiBaseUrl(): string {
+    const envUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, '');
+    if (envUrl) return envUrl;
+    if (typeof window !== 'undefined') {
+        return `${window.location.protocol}//${window.location.hostname}:3333`;
+    }
+    return 'http://localhost:3333';
+}
 
 const TOKEN_STORAGE_KEY = 'erp_grafica_soares_access_token';
 const USER_STORAGE_KEY = 'erp_grafica_soares_user';
@@ -73,7 +79,7 @@ export async function apiRequest<T>(
     }
 
     const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-    const response = await fetch(`${API_BASE_URL}${normalizedPath}`, {
+    const response = await fetch(`${getApiBaseUrl()}${normalizedPath}`, {
         ...rest,
         headers,
         body:
