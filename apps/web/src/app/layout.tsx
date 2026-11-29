@@ -1,19 +1,27 @@
 import type { Metadata } from 'next';
+import React from 'react';
+import { Providers } from '@/components/shared/providers';
 import './globals.css';
+import { Geist } from "next/font/google";
+import { cn } from "@/lib/utils";
+
+const geist = Geist({ subsets: ['latin'], variable: '--font-sans' });
 
 export const metadata: Metadata = {
-  title: 'ERP Gráfica Soares',
-  description: 'Sistema de gestão para gráfica — ERP Gráfica Soares',
+    title: 'ERP Gráfica Soares',
+    description: 'Sistema de gestão gráfica — ERP Gráfica Soares',
 };
 
 export default function RootLayout({
-  children,
+    children,
 }: Readonly<{
-  children: React.ReactNode;
+    children: React.ReactNode;
 }>) {
-  return (
-    <html lang="pt-BR">
-      <body>{children}</body>
-    </html>
-  );
+    return (
+        <html lang="pt-BR" className={cn("font-sans", geist.variable)}>
+            <body className="min-h-screen bg-background text-foreground antialiased">
+                <Providers>{children}</Providers>
+            </body>
+        </html>
+    );
 }
