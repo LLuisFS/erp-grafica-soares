@@ -8,6 +8,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx src/seed.ts",
+    "db:seed:test-users": "tsx src/seed-test-users.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
