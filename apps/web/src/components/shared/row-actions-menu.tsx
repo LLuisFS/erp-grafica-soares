@@ -22,6 +22,7 @@ import { ApiError } from '../../lib/api-client';
 
 export interface ExtraActionItem {
     label: string;
+    icon?: React.ReactNode;
     onClick: () => void;
 }
 
@@ -121,6 +122,7 @@ export function RowActionsMenu({
                             onClick={action.onClick}
                             className="cursor-pointer"
                         >
+                            {action.icon}
                             {action.label}
                         </DropdownMenuItem>
                     ))}
