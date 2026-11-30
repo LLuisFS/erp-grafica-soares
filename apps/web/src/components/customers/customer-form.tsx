@@ -15,8 +15,7 @@ import {
     type CreateCustomerPayload,
 } from '../../hooks/use-customers';
 import { ApiError } from '../../lib/api-client';
-
-const onlyDigits = (v: string) => v.replace(/\D/g, '');
+import { formatCpfCnpj, formatPhoneInput, onlyDigits } from '../../lib/formatters';
 
 const customerFormSchema = z.object({
     personType: z.enum(['PF', 'PJ']),
@@ -62,6 +61,10 @@ interface CustomerFormProps {
     onCancel?: () => void;
 }
 
+/**
+ * Formulário de cadastro rápido de clientes (PF/PJ) integrado ao `POST /customers`.
+ * Aplica máscaras visuais de CPF/CNPJ e telefone (`formatters`), busca endereço via ViaCEP e adapta o payload ao contrato `@soares/shared`.
+ */
 export function CustomerForm({ onSuccess, onCancel }: CustomerFormProps) {
     const createCustomer = useCreateCustomer();
     const { data: priceTables = [] } = useActivePriceTables();
@@ -149,6 +152,7 @@ export function CustomerForm({ onSuccess, onCancel }: CustomerFormProps) {
                 isWhatsapp: false,
             }));
 
+        // Mapeia os campos visuais do formulário para as chaves exigidas por `createCustomerSchema` (@soares/shared)
         const payload: CreateCustomerPayload = {
             personType: values.personType,
             name: values.name.trim(),
@@ -313,7 +317,12 @@ export function CustomerForm({ onSuccess, onCancel }: CustomerFormProps) {
                             placeholder={
                                 personType === 'PJ' ? '00.000.000/0001-00' : '000.000.000-00'
                             }
-                            {...register('document')}
+                            maxLength={personType === 'PJ' ? 18 : 14}
+                            {...register('document', {
+                                onChange: (e) => {
+                                    e.target.value = formatCpfCnpj(e.target.value, personType);
+                                },
+                            })}
                             className="border-neutral-300 bg-white focus-visible:ring-[#EC268F]"
                         />
                         {errors.document && (
@@ -337,8 +346,18 @@ export function CustomerForm({ onSuccess, onCancel }: CustomerFormProps) {
                         <Label htmlFor="whatsapp">WhatsApp Principal (DDD + Número) *</Label>
                         <Input
                             id="whatsapp"
-                            placeholder="(61) 99999-0000"
-                            {...register('whatsapp')}
+                            placeholder="+55 61 9 9999-0000"
+                            maxLength={19}
+                            {...register('whatsapp', {
+                                onChange: (e) => {
+                                    e.target.value = formatPhoneInput(e.target.value);
+                                },
+                                onBlur: (e) => {
+                                    const formatted = formatPhoneInput(e.target.value, true);
+                                    e.target.value = formatted;
+                                    setValue('whatsapp', formatted, { shouldValidate: true });
+                                },
+                            })}
                             className="border-neutral-300 bg-white focus-visible:ring-[#EC268F]"
                         />
                         {errors.whatsapp && (
@@ -533,8 +552,18 @@ export function CustomerForm({ onSuccess, onCancel }: CustomerFormProps) {
                                 </div>
                                 <div className="sm:col-span-7">
                                     <Input
-                                        placeholder="(61) 99999-0000"
-                                        {...register(`extraPhones.${index}.number`)}
+                                        placeholder="+55 61 9 9999-0000"
+                                        maxLength={19}
+                                        {...register(`extraPhones.${index}.number`, {
+                                            onChange: (e) => {
+                                                e.target.value = formatPhoneInput(e.target.value);
+                                            },
+                                            onBlur: (e) => {
+                                                const formatted = formatPhoneInput(e.target.value, true);
+                                                e.target.value = formatted;
+                                                setValue(`extraPhones.${index}.number`, formatted);
+                                            },
+                                        })}
                                         className="border-neutral-300 bg-white focus-visible:ring-[#EC268F]"
                                     />
                                 </div>

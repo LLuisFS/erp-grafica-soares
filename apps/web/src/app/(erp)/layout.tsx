@@ -91,6 +91,10 @@ const SYSTEM_NAV: NavItem[] = [
     },
 ];
 
+/**
+ * Layout autenticado do grupo `(erp)` com seleção automática de shell por cargo:
+ * Shell A (Comercial & Gestão, com sidebar fixa em `h-screen`) e Shell B (Chão de Fábrica isolado pela RN07).
+ */
 export default function ErpLayout({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
     const router = useRouter();
@@ -198,39 +202,38 @@ export default function ErpLayout({ children }: { children: React.ReactNode }) {
     return (
         <div className="flex min-h-screen bg-neutral-100 text-neutral-900">
             <aside
-                className={`flex shrink-0 flex-col justify-between border-r border-neutral-800 bg-black text-white transition-all duration-200 ${collapsed ? 'w-20' : 'w-64'
+                className={`sticky top-0 flex h-screen shrink-0 flex-col border-r border-neutral-800 bg-black text-white transition-all duration-200 ${collapsed ? 'w-20' : 'w-64'
                     }`}
             >
-                <div className="flex flex-col overflow-y-auto">
-                    <div className="flex h-16 items-center justify-between border-b border-neutral-800 px-4">
-                        <Link href="/" className="flex items-center gap-2.5 overflow-hidden">
-                            <img
-                                src={collapsed ? '/brand/logo-magenta.svg' : '/brand/logotipo.svg'}
-                                alt="Gráfica Soares"
-                                className={collapsed ? 'h-8 w-8 object-contain' : 'h-7 w-auto object-contain'}
-                            />
-                            {!collapsed && (
-                                <span className="rounded bg-[#EC268F] px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">
-                                    ERP
-                                </span>
-                            )}
-                        </Link>
+                <div className="flex h-16 shrink-0 items-center justify-between border-b border-neutral-800 px-4">
+                    <Link href="/" className="flex items-center gap-2.5 overflow-hidden">
+                        <img
+                            src={collapsed ? '/brand/logo-magenta.svg' : '/brand/logotipo.svg'}
+                            alt="Gráfica Soares"
+                            className={collapsed ? 'h-8 w-8 object-contain' : 'h-7 w-auto object-contain'}
+                        />
+                        {!collapsed && (
+                            <span className="rounded bg-[#EC268F] px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">
+                                ERP
+                            </span>
+                        )}
+                    </Link>
 
-                        <button
-                            type="button"
-                            onClick={() => setCollapsed((prev) => !prev)}
-                            aria-label={collapsed ? 'Expandir menu' : 'Recolher menu'}
-                            className="rounded-md p-1.5 text-neutral-400 hover:bg-neutral-800 hover:text-white"
-                        >
-                            {collapsed ? (
-                                <PanelLeftOpen className="h-4 w-4" />
-                            ) : (
-                                <PanelLeftClose className="h-4 w-4" />
-                            )}
-                        </button>
-                    </div>
+                    <button
+                        type="button"
+                        onClick={() => setCollapsed((prev) => !prev)}
+                        aria-label={collapsed ? 'Expandir menu' : 'Recolher menu'}
+                        className="rounded-md p-1.5 text-neutral-400 hover:bg-neutral-800 hover:text-white"
+                    >
+                        {collapsed ? (
+                            <PanelLeftOpen className="h-4 w-4" />
+                        ) : (
+                            <PanelLeftClose className="h-4 w-4" />
+                        )}
+                    </button>
+                </div>
 
-                    <div className="space-y-6 p-3">
+                <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-3">
                         <div>
                             {!collapsed && (
                                 <p className="mb-2 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
@@ -354,9 +357,8 @@ export default function ErpLayout({ children }: { children: React.ReactNode }) {
                             </div>
                         )}
                     </div>
-                </div>
 
-                <div className="border-t border-neutral-800 p-3">
+                <div className="shrink-0 border-t border-neutral-800 p-3">
                     <div className="flex items-center justify-between gap-2 rounded-lg bg-neutral-900 p-2">
                         <div className="flex items-center gap-2.5 overflow-hidden">
                             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EC268F] text-xs font-bold text-white">

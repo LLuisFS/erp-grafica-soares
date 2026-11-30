@@ -22,7 +22,12 @@ import {
     useDeleteCustomer,
     useToggleCustomerStatus,
 } from '../../../hooks/use-customers';
+import { formatCpfCnpj, formatPhoneInput } from '../../../lib/formatters';
 
+/**
+ * Listagem de clientes (`/clientes`) com busca por nome/documento/WhatsApp, toggle de inativos (`RN-Soft-Deactivation`)
+ * e ações por linha protegidas por `crm.manage` e `crm.delete`.
+ */
 export default function ClientesPage() {
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -153,8 +158,12 @@ export default function ClientesPage() {
                                         </Badge>
                                     </TableCell>
 
-                                    <TableCell className="font-mono text-xs">{customer.document}</TableCell>
-                                    <TableCell className="text-sm">{customer.whatsapp}</TableCell>
+                                    <TableCell className="font-mono text-xs">
+                                        {customer.document ? formatCpfCnpj(customer.document, customer.personType) : '—'}
+                                    </TableCell>
+                                    <TableCell className="text-sm">
+                                        {customer.whatsapp ? formatPhoneInput(customer.whatsapp, true) : '—'}
+                                    </TableCell>
                                     <TableCell className="text-sm">
                                         {customer.priceTableName || 'Balcão / Padrão'}
                                     </TableCell>
