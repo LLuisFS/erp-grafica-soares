@@ -10,6 +10,7 @@ import {
   users,
 } from './schema';
 
+/** Gera hash salted no formato `scrypt:<salt>:<key>`, compatível com `PasswordService.verify` em `@soares/api`. */
 function hashSecret(plainText: string): string {
   const salt = randomBytes(16).toString('hex');
   const derivedKey = scryptSync(plainText, salt, 64).toString('hex');
@@ -72,74 +73,98 @@ const IDS = {
 async function seed() {
   console.log('Iniciando seed idempotente da Gráfica Soares...');
 
-  // 1. Perfis de Acesso (RBAC)
-  await db
-    .insert(roles)
-    .values([
-      {
-        id: IDS.roles.ADMIN,
-        name: 'ADMIN',
-        permissions: {
-          'system.all': true,
-          'os.view_financial': true,
-          'quote.create': true,
-          'quote.approve_discount': true,
-          'finance.manage': true,
-          'engineering.manage': true,
-        },
+  // 1. Perfis de Acesso (RBAC) — upsert de permissões para manter o banco sincronizado com o catálogo
+  const roleDefinitions: Array<{
+    id: string;
+    name: string;
+    permissions: Record<string, boolean | number>;
+  }> = [
+    {
+      id: IDS.roles.ADMIN,
+      name: 'ADMIN',
+      permissions: {
+        'system.all': true,
+        'os.view_financial': true,
+        'quote.create': true,
+        'quote.approve_discount': true,
+        'crm.delete': true,
+        'finance.manage': true,
+        'engineering.manage': true,
+        'engineering.delete': true,
       },
-      {
-        id: IDS.roles.GERENTE,
-        name: 'GERENTE',
-        permissions: {
-          'os.view_financial': true,
-          'quote.create': true,
-          'quote.approve_discount': true,
-          'finance.manage': true,
-          'engineering.manage': true,
-          'production.manage': true,
-        },
+    },
+    {
+      id: IDS.roles.GERENTE,
+      name: 'GERENTE',
+      permissions: {
+        'crm.view': true,
+        'crm.manage': true,
+        'os.view_financial': true,
+        'quote.create': true,
+        'quote.approve_discount': true,
+        'whatsapp.manage': true,
+        'artwork.manage': true,
+        'finance.manage': true,
+        'engineering.view': true,
+        'engineering.manage': true,
+        'production.view': true,
+        'production.update_step': true,
+        'production.manage': true,
       },
-      {
-        id: IDS.roles.ATENDENTE,
-        name: 'ATENDENTE',
-        permissions: {
-          'os.view_financial': true,
-          'quote.create': true,
-          'quote.approve_discount': false,
-          'crm.manage': true,
-          'whatsapp.manage': true,
-        },
+    },
+    {
+      id: IDS.roles.ATENDENTE,
+      name: 'ATENDENTE',
+      permissions: {
+        'os.view_financial': true,
+        'quote.create': true,
+        'quote.approve_discount': false,
+        'crm.view': true,
+        'crm.manage': true,
+        'whatsapp.manage': true,
+        'production.view': true,
       },
-      {
-        id: IDS.roles.ARTE_FINALISTA,
-        name: 'ARTE_FINALISTA',
-        permissions: {
-          'os.view_financial': false,
-          'artwork.manage': true,
-          'production.view': true,
-        },
+    },
+    {
+      id: IDS.roles.ARTE_FINALISTA,
+      name: 'ARTE_FINALISTA',
+      permissions: {
+        'os.view_financial': false,
+        'artwork.manage': true,
+        'production.view': true,
+        'production.update_step': true,
       },
-      {
-        id: IDS.roles.OPERADOR_MAQUINA,
-        name: 'OPERADOR_MAQUINA',
-        permissions: {
-          'os.view_financial': false,
-          'production.view': true,
-          'production.update_step': true,
-        },
+    },
+    {
+      id: IDS.roles.OPERADOR_MAQUINA,
+      name: 'OPERADOR_MAQUINA',
+      permissions: {
+        'os.view_financial': false,
+        'production.view': true,
+        'production.update_step': true,
       },
-      {
-        id: IDS.roles.FINANCEIRO,
-        name: 'FINANCEIRO',
-        permissions: {
-          'os.view_financial': true,
-          'finance.manage': true,
-          'crm.view': true,
-        },
+    },
+    {
+      id: IDS.roles.FINANCEIRO,
+      name: 'FINANCEIRO',
+      permissions: {
+        'os.view_financial': true,
+        'finance.manage': true,
+        'crm.view': true,
+        'production.view': true,
       },
-    ])
-    .onConflictDoNothing();
+    },
+  ];
+
+  for (const roleDef of roleDefinitions) {
+    await db
+      .insert(roles)
+      .values(roleDef)
+      .onConflictDoUpdate({
+        target: roles.name,
+        set: { permissions: roleDef.permissions },
+      });
+  }
 
   // 2. Usuário Administrador Inicial
   const adminName = process.env.SEED_ADMIN_NAME?.trim() || 'Luis Fernando Soares';

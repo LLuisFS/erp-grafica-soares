@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "tsc-watch -p tsconfig.json --onSuccess \"tsx dist/main.js\"",
+    "dev": "tsc-watch --noClear -p tsconfig.json --onSuccess \"tsx dist/main.js\"",
     "build": "tsc -p tsconfig.json",
     "start": "tsx dist/main.js",
     "typecheck": "tsc --noEmit"
