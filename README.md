@@ -77,20 +77,22 @@ pnpm.cmd db:seed
 
 > Credenciais padrão do seed em desenvolvimento: `admin@graficasoares.com.br` / `Admin@Soares2026` (PIN gerencial: `1234`).
 
-### 4. Subir a API em Desenvolvimento
+### 4. Subir API + Frontend em Desenvolvimento
 
 ```powershell
-pnpm.cmd --filter @soares/api dev
+pnpm.cmd dev:app
 ```
 
-- **API REST:** `http://localhost:3333` (`GET /health`)
+- **Frontend Web (`@soares/web`):** `http://localhost:3000`
+- **API REST (`@soares/api`):** `http://localhost:3333` (`GET /health`)
 - **Swagger / OpenAPI:** `http://localhost:3333/docs`
 
 ### 5. Comandos Úteis do Monorepo
 
 | Comando | O que executa |
 | :--- | :--- |
-| `pnpm.cmd dev` | Sobe os workspaces com script `dev` via Turborepo |
+| `pnpm.cmd dev:app` | Sobe `@soares/api` (`3333`) e `@soares/web` (`3000`) juntos em um único terminal (`concurrently`) |
+| `pnpm.cmd dev` | Sobe todos os workspaces com script `dev` via Turborepo |
 | `pnpm.cmd typecheck` | Valida TypeScript (`tsc --noEmit`) nos 6 workspaces |
 | `pnpm.cmd build` | Compila os workspaces respeitando dependências topológicas |
 | `pnpm.cmd test` | Executa a suíte de testes (`Vitest` em `@soares/pricing-engine`) |
@@ -107,7 +109,7 @@ pnpm.cmd --filter @soares/api dev
 - **Casos de Uso (UC01–UC25):** [docs/specs/casos-de-uso.md](docs/specs/casos-de-uso.md)
 - **Telas, Shells e Layouts PDF do MVP:** [docs/architecture/telas-e-shells-mvp.md](docs/architecture/telas-e-shells-mvp.md)
 - **Dicionário de Dados (38 tabelas):** [docs/database/dicionario-de-dados.md](docs/database/dicionario-de-dados.md)
-- **Referência Técnica do Código:** [docs/code-reference/00-guia-arquitetura-fluxo.md](docs/code-reference/00-guia-arquitetura-fluxo.md)
+- **Referência Técnica do Código:** [docs/code-reference/00-guia-arquitetura-fluxo.md](docs/code-reference/00-guia-arquitetura-fluxo.md) e [docs/code-reference/web/estrutura-e-hooks.md](docs/code-reference/web/estrutura-e-hooks.md)
 
 ---
 
@@ -119,4 +121,5 @@ pnpm.cmd --filter @soares/api dev
 - **Issue #4 & #28:** Módulo CRM Interno (`/customers`, lookup E.164/CPF-CNPJ, sub-recursos, soft deactivation `active`/`deactivated_at`, reativação automática e `crm.delete`) — **Concluída**
 - **Issue #5:** Módulo Engenharia Gráfica (`/engineering/*`: tabelas de preço, máquinas + hodômetro, materiais + cálculo `purchasePrice / conversionFactor` + ajuste de estoque, acabamentos, gabaritos e `engineering.delete`) — **Concluída**
 - **Issue #6:** Seed idempotente com UUIDs determinísticos e 6 perfis RBAC — **Concluída**
-- **Próximas etapas:** Front-end Next.js (`@soares/web` — Issue #7) e primeiro deploy (Supabase + API + Web)
+- **Issue #7:** Frontend Web (`@soares/web` — Next.js 16 App Router, Tailwind v4, `shadcn/ui`, Auth `/login` + `middleware.ts`, Shells A/B, `/clientes` + `/clientes/novo` + `/clientes/[id]`, `/engenharia/*` e `/producao` com PIN Modal e zero valores financeiros) — **Concluída**
+- **Próximas etapas:** Orçamentos & Precificação Multi-Tiragem (Issue #8), PCP / Ordens de Serviço (Issue #9) e primeiro deploy (Supabase + API + Web)

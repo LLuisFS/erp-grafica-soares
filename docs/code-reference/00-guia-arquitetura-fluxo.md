@@ -8,7 +8,7 @@
   import { loginSchema, PermissionKey } from '@soares/shared';
   import { db, users, roles, eq } from '@soares/database';
   ```
-- **Issue(s) relacionada(s):** Issue #1 (Fundação do Monorepo e Docker), Issue #2 (Schema Drizzle Bloco 1.1), Issue #3 (Núcleo NestJS, Auth JWT e RBAC), Issue #4 (Módulo CRM Interno & Clientes), Issue #5 (Módulo Engenharia Gráfica), Issue #6 (Seed Idempotente) e Issue #28 (Soft Deactivation em Clientes)
+- **Issue(s) relacionada(s):** Issue #1 (Fundação do Monorepo e Docker), Issue #2 (Schema Drizzle Bloco 1.1), Issue #3 (Núcleo NestJS, Auth JWT e RBAC), Issue #4 (Módulo CRM Interno & Clientes), Issue #5 (Módulo Engenharia Gráfica), Issue #6 (Seed Idempotente), Issue #7 (Frontend Web MVP Fase 1 — Next.js App Router, Shells A/B, CRM e Engenharia) e Issue #28 (Soft Deactivation em Clientes)
 - **Responsabilidade:** Orquestrar os 6 workspaces TypeScript do monorepo (`pnpm` + `Turborepo`) sobre PostgreSQL 16 (Supabase ou Docker local) e Redis 7, padronizando o ciclo de vida de inicialização de variáveis de ambiente, a desativação lógica (`RN-Soft-Deactivation`) e o pipeline global de segurança de cada requisição HTTP na API NestJS.
 
 ---
@@ -21,7 +21,7 @@
 erp-grafica-soares/
 ├── apps/
 │   ├── api      (@soares/api)            ──► NestJS 10 REST API (CommonJS + tsc-watch + tsx)
-│   ├── web      (@soares/web)            ──► Next.js (Issue #7 — 3 Shells, 17 telas, PIN Modal e 3 PDFs)
+│   ├── web      (@soares/web)            ──► Next.js 16 App Router + Tailwind v4 + shadcn/ui (Issue #7)
 │   └── worker   (@soares/worker)         ──► BullMQ Worker (placeholder — Issue #10)
 └── packages/
     ├── shared         (@soares/shared)         ──► Catálogo RBAC + Schemas Zod (sem deps internas)
@@ -126,6 +126,7 @@ tsx dist/main.js                    (2. Executa JS compilado + transpila @soares
 | Script (`pnpm <cmd>`) | Comando Executado | Finalidade |
 | :--- | :--- | :--- |
 | `pnpm dev` | `turbo run dev` | Executa o modo desenvolvimento em paralelo nos workspaces com script `dev`. |
+| `pnpm dev:app` | `concurrently -n API,WEB ...` | Sobe `@soares/api` (`3333`) e `@soares/web` (`3000`) juntos em um único terminal com prefixos coloridos. |
 | `pnpm build` | `turbo run build` | Compila os workspaces respeitando dependências topológicas (`^build`). |
 | `pnpm typecheck` | `turbo run typecheck` | Roda `tsc --noEmit` nos 6 pacotes do monorepo. |
 | `pnpm lint` / `pnpm test` | `turbo run lint` / `test` | Executa lint e testes (`vitest run` no `@soares/pricing-engine`). |
