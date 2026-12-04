@@ -2,7 +2,7 @@
 
 ## 1. Cabeçalho Técnico
 
-- **Caminho no repositório:** `packages/database/` (`drizzle.config.ts`, `src/index.ts`, `src/env.ts`, `src/client.ts`, `src/seed.ts`, `src/schema/{index.ts, core.ts, crm.ts, engineering.ts, relations.ts}`)
+- **Caminho no repositório:** `packages/database/` (`drizzle.config.ts`, `src/index.ts`, `src/env.ts`, `src/client.ts`, `src/seed.ts`, `src/schema/{index.ts, core.ts, crm.ts, engineering.ts, production.ts, whatsapp.ts, relations.ts}`)
 - **Forma de importação:**
   ```ts
   import {
@@ -20,8 +20,8 @@
     type RolePermissions,
   } from '@soares/database';
   ```
-- **Issue(s) relacionada(s):** Issue #2 (Modelagem Drizzle Bloco 1.1, Índices e Migrations), Issue #5 (Soft Deactivation em Engenharia e `engineering.delete`), Issue #6 (Seed Idempotente da Gráfica Soares) e Issue #28 (Desativação Lógica em `customers` e Permissão `crm.delete`)
-- **Responsabilidade:** Encapsular o acesso ao PostgreSQL via Drizzle ORM (`postgres-js`), definindo as 10 tabelas fundamentais do Bloco 1.1, suas relações de consulta, migrations versionadas em SQL e o script de carga inicial idempotente.
+- **Issue(s) relacionada(s):** Issue #2 (Modelagem Drizzle Bloco 1.1, Índices e Migrations), Issue #5 (Soft Deactivation em Engenharia e `engineering.delete`), Issue #6 (Seed Idempotente da Gráfica Soares), Issue #8 (WhatsApp Omnichannel & `artwork_files` — Bloco 1.2) e Issue #28 (Desativação Lógica em `customers` e Permissão `crm.delete`)
+- **Responsabilidade:** Encapsular o acesso ao PostgreSQL via Drizzle ORM (`postgres-js`), definindo as 15 tabelas dos Blocos 1.1 e 1.2, suas relações de consulta, migrations versionadas em SQL e o script de carga inicial idempotente.
 
 ---
 
@@ -49,13 +49,22 @@
                           • queries tipadas em runtime  • hash scrypt + onConflictDoNothing()
 ```
 
-### Grafo das 10 Tabelas do Bloco 1.1 (`src/schema/`)
+### Grafo das 15 Tabelas dos Blocos 1.1 e 1.2 (`src/schema/`)
 
 ```text
 Domínio 1 (core.ts)              Domínio 2 (crm.ts)
 [roles] 1 ── N [users] 1 ── N [customers] N ── 1 [price_tables]
-                                  ├── 1:N ── [customer_phones]    (CASCADE)
-                                  └── 1:N ── [customer_addresses] (CASCADE)
+                  │               ├── 1:N ── [customer_phones]    (CASCADE)
+                  │               ├── 1:N ── [customer_addresses] (CASCADE)
+                  │               └── 1:N ── [wa_conversations]   (customer_id nullable)
+                  │                                │
+                  └── 1:N ─────────────────────────┼── [wa_messages] (CASCADE, wamid UNIQUE)
+                  │                                        │
+                  └── 1:N ── [artwork_files] ◄── N:1 ── [wa_media_attachments] (CASCADE)
+                         (quote_id NOT NULL, service_order_id NULL até Bloco 1.4)
+
+Domínio 3 (whatsapp.ts — config)
+[wa_notification_templates] (trigger_event UNIQUE)
 
 Domínio 4 (engineering.ts)
 [machines] 1 ── N [finishing_services]   (default_supplier_id nullable -> Fase 2)
@@ -78,7 +87,9 @@ Domínio 4 (engineering.ts)
 | `roles`, `users` | Tabelas Drizzle (`pgTable`) | `packages/database/src/schema/core.ts` | Domínio 1: cargos RBAC e equipe interna (com senha/PIN/alçada). |
 | `priceTables`, `customers`, `customerPhones`, `customerAddresses` | Tabelas Drizzle (`pgTable`) | `packages/database/src/schema/crm.ts` | Domínio 2: tabelas de preço, CRM fiscal (sem login/senha), telefones E.164 e endereços. |
 | `machines`, `materials`, `finishingServices`, `productTemplates` | Tabelas Drizzle (`pgTable`) | `packages/database/src/schema/engineering.ts` | Domínio 4: equipamentos, insumos, acabamentos e gabaritos gráficos. |
-| `*Relations` (10 exports) | Relations Drizzle | `packages/database/src/schema/relations.ts` | Habilitam queries relacionais (`db.query.*.findMany({ with: ... })`) nos dois sentidos (`one` e `many`). |
+| `artworkFiles`, `PreflightChecklist` | Tabela Drizzle / `interface` | `packages/database/src/schema/production.ts` | Domínio 6: repositório versionado de artes no R2 (`quote_id` obrigatório, `service_order_id` nullable até o Bloco 1.4) e checklist técnico de preflight. |
+| `waConversations`, `waMessages`, `waMediaAttachments`, `waNotificationTemplates`, `WaInteractivePayload` | Tabelas Drizzle / `type` | `packages/database/src/schema/whatsapp.ts` | Domínio 3 + anexos: atendimento omnichannel WhatsApp, idempotência via `wamid`, templates Meta e inspeção de resolução (`DPI`). |
+| `*Relations` (14 exports) | Relations Drizzle | `packages/database/src/schema/relations.ts` | Habilitam queries relacionais (`db.query.*.findMany({ with: ... })`) nos dois sentidos (`one` e `many`). |
 | Operadores `eq`, `and`, `isNotNull`, `sql`, etc. | Reexport (`drizzle-orm`) | `packages/database/src/index.ts` | Evita que `apps/api` e `apps/worker` precisem declarar `drizzle-orm` diretamente para montar filtros. |
 
 ---
@@ -108,6 +119,11 @@ Domínio 4 (engineering.ts)
 | `materials` | `sku` `UNIQUE`, `conversion_factor` / `unit_cost` / `stock_qty` / `min_stock_qty` em `NUMERIC(12,4)`, `active` default `true`, `deactivated_at` `TIMESTAMPTZ` | `CHECK category IN ('PAPEL', 'LONA_VINIL', 'CHAPA_RIGIDA', 'TINTA_INSUMO', 'EMBALAGEM')` |
 | `finishing_services` | `setup_cost` `NUMERIC(10,2)`, `unit_cost` `NUMERIC(10,4)`, `default_supplier_id` UUID nullable **sem FK** (preparado para Fase 2), `active` default `true`, `deactivated_at` `TIMESTAMPTZ` | `CHECK calc_basis IN ('POR_UNIDADE', 'POR_FOLHA', 'POR_M2', 'FIXO_SETUP')` |
 | `product_templates` | `default_width_mm`, `default_height_mm`, `bleed_mm` default `3`, `spacing_mm` default `2`, `active` default `true`, `deactivated_at` `TIMESTAMPTZ` | `CHECK category IN ('DIGITAL', 'OFFSET', 'COM_VISUAL')` |
+| `artwork_files` | `quote_id` `NOT NULL` (FK no Bloco 1.3), `service_order_id` nullable (FK no Bloco 1.4), `sha256_hash` `CHAR(64)`, `version_number` default `1`, `preflight_checklist` `JSONB`, `is_preflight_ok` default `false` | `CHECK source`, `CHECK file_stage`, `CHECK version_number >= 1`; índices `idx_artwork_files_quote_id`, `idx_artwork_files_service_order_id`, `idx_artwork_files_uploaded_by_user_id` |
+| `wa_conversations` | `customer_id` nullable, `wa_phone` `VARCHAR(20)`, `status` default `'BOT'`, `last_customer_message_at`, `window_expires_at`, `unread_count` default `0` | `CHECK status`, `CHECK unread_count >= 0`; índices `idx_wa_conversations_phone_status`, `idx_wa_conversations_customer_id`, `idx_wa_conversations_assigned_user_id`, `idx_wa_conversations_last_message_at` (`DESC`) |
+| `wa_messages` | `wamid` `VARCHAR(120) UNIQUE`, `direction`, `sender_type`, `message_type`, `interactive_payload` `JSONB`, `delivery_status` default `'QUEUED'` | `wa_messages_wamid_unique`; `CHECK`s de direção/tipo/status; índices `idx_wa_messages_conversation_created_at` (`DESC`), `idx_wa_messages_user_id` |
+| `wa_media_attachments` | `message_id` (`ON DELETE CASCADE`), `file_size_bytes` `BIGINT`, `resolution_dpi` `INTEGER`, `is_low_res_flagged` default `false`, `linked_artwork_file_id` nullable | FKs indexadas: `idx_wa_media_attachments_message_id`, `idx_wa_media_attachments_linked_artwork_file_id` |
+| `wa_notification_templates` | `trigger_event` `VARCHAR(50) UNIQUE`, `meta_template_name`, `language_code` default `'pt_BR'`, `body_template` `TEXT`, `active` default `true` | `wa_notification_templates_trigger_event_unique` |
 
 ### 4.3 Variáveis e Dados do Seed Idempotente (`src/seed.ts`)
 
@@ -134,6 +150,7 @@ Domínio 4 (engineering.ts)
 3. `0002_add_customer_phones_index.sql` — Criação do índice `idx_customer_phones_e164`.
 4. `0003_add_customers_soft_deactivation.sql` — Adição de `active` (`DEFAULT true NOT NULL`), `deactivated_at` (`TIMESTAMPTZ`) e índice `idx_customers_active` na tabela `customers`.
 5. `0004_add_engineering_soft_deactivation.sql` — Adição de `deactivated_at` em `price_tables`, `machines`, `materials`, `finishing_services` e `product_templates`, adição de `active` em `product_templates`, default `'1.0000'` em `price_tables.markup_multiplier` e padronização de `machines_sector_check` para `'PRE_IMPRESSAO'`.
+6. `0005_whatsapp_and_artwork_files.sql` — Criação das 5 tabelas do Bloco 1.2 (`wa_conversations`, `wa_messages`, `wa_media_attachments`, `wa_notification_templates` e `artwork_files`), `UNIQUE` em `wa_messages.wamid` e `trigger_event`, `CHECK`s, FKs e índices compostos `(wa_phone, status)`, `(conversation_id, created_at DESC)` e `(quote_id)`.
 
 ---
 
