@@ -36,6 +36,13 @@
       "when": 1795708015038,
       "tag": "0004_add_engineering_soft_deactivation",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796410950107,
+      "tag": "0005_whatsapp_and_artwork_files",
+      "breakpoints": true
     }
   ]
 }
