@@ -194,7 +194,7 @@ Tabela satélite reservada para quando o e-commerce/portal Web-to-Print entrar n
 [customers] 1 ─── N [wa_conversations] 1 ─── N [wa_messages] 1 ─── N [wa_media_attachments]
 ```
 
-### 3.1 `wa_conversations` `[Modelada SQL — Bloco 1.2]`
+### 3.1 `wa_conversations` `[Implementada — Bloco 1.2]`
 Representa cada ticket/conversa de atendimento no WhatsApp.
 - **Relacionamentos:** `N:1` opcional com `customers` e `users`; `1:N` com `wa_messages` e `quotes`.
 
@@ -214,7 +214,7 @@ Representa cada ticket/conversa de atendimento no WhatsApp.
 
 ---
 
-### 3.2 `wa_messages` `[Modelada SQL — Bloco 1.2]`
+### 3.2 `wa_messages` `[Implementada — Bloco 1.2]`
 Histórico completo de mensagens trocadas (texto, mídias, botões interativos e templates).
 - **Relacionamentos:** `N:1` com `wa_conversations` (`ON DELETE CASCADE`) e `users`; `1:N` com `wa_media_attachments`.
 
@@ -235,7 +235,7 @@ Histórico completo de mensagens trocadas (texto, mídias, botões interativos e
 
 ---
 
-### 3.3 `wa_notification_templates` `[Modelada SQL — Bloco 1.2]`
+### 3.3 `wa_notification_templates` `[Implementada — Bloco 1.2]`
 Catálogo de mensagens automáticas disparadas pelos eventos do ERP (e mapeadas para templates aprovados na Meta).
 - **Relacionamentos:** Tabela de configuração independente.
 
@@ -506,15 +506,15 @@ Ordem de Serviço de produção. **Só nasce após confirmação do pagamento (`
 
 ---
 
-### 6.2 `artwork_files` `[Modelada SQL — Bloco 1.2]`
+### 6.2 `artwork_files` `[Implementada — Bloco 1.2]`
 Repositório versionado de arquivos gráficos no Cloudflare R2. Nasce ligado ao `quote_id` quando o cliente manda os arquivos no WhatsApp e herda o `service_order_id` após o pagamento. **Proibido `DELETE` físico na aplicação** (histórico preservado para auditoria e reimpressão; `ON DELETE CASCADE` mantido apenas como integridade estrutural caso ocorra limpeza em ambiente de teste).
 - **Relacionamentos:** `N:1` com `quotes` (`ON DELETE CASCADE`), `service_orders` (opcional) e `users`; `1:N` com `wa_media_attachments` e `artwork_approvals`.
 
 | Coluna | Tipo / Restrições | Nulo? | Para que serve & Regra no Código |
 | :--- | :--- | :--- | :--- |
 | `id` | `UUID` (`PK`) | Não | Identificador do arquivo. |
-| `quote_id` | `UUID` (`FK -> quotes.id`) | Não | Orçamento ao qual o arquivo pertence desde o início do atendimento. |
-| `service_order_id` | `UUID` (`FK -> service_orders.id`) | Sim | `NULL` antes do pagamento; preenchido automaticamente pelo listener `payment.confirmed`. |
+| `quote_id` | `UUID` (`INDEX`, FK -> `quotes.id` no Bloco 1.3) | Não | Orçamento ao qual o arquivo pertence desde o início do atendimento. |
+| `service_order_id` | `UUID` (`INDEX`, FK -> `service_orders.id` no Bloco 1.4) | Sim | `NULL` antes do pagamento; preenchido automaticamente pelo listener `payment.confirmed`. |
 | `uploaded_by_user_id` | `UUID` (`FK -> users.id`) | Sim | Arte-finalista que subiu prova ou arquivo fechado (nulo se enviado pelo cliente). |
 | `source` | `VARCHAR(20)` (`CHECK`) | Não | `'WHATSAPP'`, `'UPLOAD_LINK'` (link público sem compressão) ou `'INTERNO'`. |
 | `file_stage` | `VARCHAR(25)` (`CHECK`) | Não | `'CLIENTE_ORIGINAL'`, `'EDITAVEL'` (CDR/AI), `'PROVA_DIGITAL'` ou `'FECHADO_IMPRESSAO'` (PDF/X-1a). |
@@ -528,7 +528,7 @@ Repositório versionado de arquivos gráficos no Cloudflare R2. Nasce ligado ao 
 
 ---
 
-### 6.3 `wa_media_attachments` `[Modelada SQL — Bloco 1.2]`
+### 6.3 `wa_media_attachments` `[Implementada — Bloco 1.2]`
 Metadados de cada mídia recebida no WhatsApp e resultado da inspeção automática de resolução feita pelo worker (`Sharp`). **Proibido `DELETE` físico na aplicação** para preservar o histórico probatório das conversas.
 - **Relacionamentos:** `N:1` com `wa_messages` (`ON DELETE CASCADE`) e `artwork_files` (opcional).
 

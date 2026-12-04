@@ -122,4 +122,5 @@ pnpm.cmd dev:app
 - **Issue #5:** Módulo Engenharia Gráfica (`/engineering/*`: tabelas de preço, máquinas + hodômetro, materiais + cálculo `purchasePrice / conversionFactor` + ajuste de estoque, acabamentos, gabaritos e `engineering.delete`) — **Concluída**
 - **Issue #6:** Seed idempotente com UUIDs determinísticos e 6 perfis RBAC — **Concluída**
 - **Issue #7:** Frontend Web (`@soares/web` — Next.js 16 App Router, Tailwind v4, `shadcn/ui`, Auth `/login` + `middleware.ts`, Shells A/B, `/clientes` + `/clientes/novo` + `/clientes/[id]`, `/engenharia/*` e `/producao` com PIN Modal e zero valores financeiros) — **Concluída**
-- **Próximas etapas:** Orçamentos & Precificação Multi-Tiragem (Issue #8), PCP / Ordens de Serviço (Issue #9) e primeiro deploy (Supabase + API + Web)
+- **Issue #8:** Schema Drizzle & Migration Bloco 1.2 (`wa_conversations`, `wa_messages`, `wa_media_attachments`, `wa_notification_templates` e `artwork_files` + índices compostos e `wamid` único) — **Concluída**
+- **Próximas etapas:** Orçamentos & Precificação Multi-Tiragem (Issue #9+), PCP / Ordens de Serviço e primeiro deploy (Supabase + API + Web)
